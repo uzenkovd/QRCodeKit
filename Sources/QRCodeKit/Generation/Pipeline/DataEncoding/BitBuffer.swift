@@ -27,6 +27,13 @@ struct BitBuffer {
         reserveCapacity(minimumCapacity)
     }
 
+    init<Bytes: Collection>(
+        _ bytes: Bytes
+    ) where Bytes.Element == UInt8 {
+        self.bytes = Array(bytes)
+        count = self.bytes.count * 8
+    }
+
     subscript(index: Int) -> Bool {
         precondition(
             index >= 0 && index < count,

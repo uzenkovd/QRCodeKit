@@ -40,4 +40,17 @@ struct CharacterCountIndicatorTests {
         #expect(CharacterCountIndicator.bitCount(for: version, mode: .byte) == 16)
         #expect(CharacterCountIndicator.bitCount(for: version, mode: .kanji) == 12)
     }
+
+    @Test(arguments: QRVersion.allCases, QRErrorCorrectionLevel.allCases)
+    func holdsCharacterCapacity(
+        version: QRVersion,
+        level: QRErrorCorrectionLevel
+    ) {
+        for mode in QREncodingMode.allCases {
+            let capacity = CharacterCapacityTable.capacity(for: version, level: level, mode: mode)
+            let bitCount = CharacterCountIndicator.bitCount(for: version, mode: mode)
+
+            #expect(capacity <= (1 << bitCount) - 1)
+        }
+    }
 }

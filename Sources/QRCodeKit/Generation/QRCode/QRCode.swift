@@ -7,6 +7,7 @@
 
 public struct QRCode: Equatable, Sendable {
     private let content: QRContent
+    private let segmentation: QRSegmentation
     private let configuration: QRConfiguration
     private let symbol: QRSymbol
 
@@ -32,13 +33,18 @@ public struct QRCode: Equatable, Sendable {
             throw QRCodeError.emptyMessage
         }
 
-        let configuration = try ConfigurationResolver.resolve(
+        let segmentation = try MessageSegmenter.segmentation(
             for: content.payload,
             options: options
         )
 
+        let configuration = try ConfigurationResolver.resolve(
+            for: segmentation,
+            options: options
+        )
+
         let dataCodewords = DataEncoder.encode(
-            content.payload,
+            segmentation,
             using: configuration
         )
 
@@ -65,6 +71,7 @@ public struct QRCode: Equatable, Sendable {
         )
 
         self.content = content
+        self.segmentation = segmentation
         self.configuration = configuration
         self.symbol = symbol
     }
@@ -77,12 +84,13 @@ public extension QRCode {
         content.payload
     }
 
-    var version: QRVersion {
-        configuration.version
+    var encodingMode: QREncodingMode {
+        // The message is encoded in one segment until segmentation can split it
+        segmentation.segments[0].encodingMode
     }
 
-    var encodingMode: QREncodingMode {
-        configuration.encodingMode
+    var version: QRVersion {
+        configuration.version
     }
 
     var errorCorrectionLevel: QRErrorCorrectionLevel {

@@ -13,37 +13,32 @@ import Testing
 struct ByteEncoderTests {
     // MARK: - canEncode(_:)
 
-    @Test
-    func canEncodeEmptyMessage() {
-        #expect(ByteEncoder.canEncode(""))
-    }
-
-    @Test(arguments: ["Hello world", "Àé£°µ¿ÿ"])
-    func canEncodeLatin1Characters(
-        message: String
+    @Test(
+        arguments: [
+            [],
+            [0x00],
+            [0x61, 0xFF],
+        ] as [[UInt8]]
+    )
+    func canEncodeAnyBytes(
+        bytes: [UInt8]
     ) {
-        #expect(ByteEncoder.canEncode(message))
-    }
-
-    @Test(arguments: ["€", "Ж", "🙂", "日"])
-    func cannotEncodeOtherCharacters(
-        message: String
-    ) {
-        #expect(!ByteEncoder.canEncode(message))
+        #expect(ByteEncoder.canEncode(bytes))
     }
 
     // MARK: - characterCount(for:)
 
-    @Test(arguments: [
-        ("", 0),
-        ("Café", 4),
-        ("\r\n", 2),  // one Character, two bytes
-    ])
+    @Test(
+        arguments: [
+            [],
+            [0x61],
+            [0x0D, 0x0A],
+        ] as [[UInt8]]
+    )
     func characterCountIsByteCount(
-        message: String,
-        expectedCount: Int
+        bytes: [UInt8]
     ) {
-        #expect(ByteEncoder.characterCount(for: message) == expectedCount)
+        #expect(ByteEncoder.characterCount(for: bytes) == bytes.count)
     }
 
     // MARK: - bitCount(forCharacterCount:)
@@ -52,25 +47,25 @@ struct ByteEncoderTests {
     func bitCountMatchesEncodedBitCount(
         characterCount: Int
     ) {
-        let message = String(repeating: "a", count: characterCount)
-        let encodedBitCount = ByteEncoder.encode(message).count
+        let bytes = [UInt8](repeating: 0x61, count: characterCount)
+        let encodedBitCount = ByteEncoder.encode(bytes).count
 
         #expect(ByteEncoder.bitCount(forCharacterCount: characterCount) == encodedBitCount)
     }
 
     // MARK: - encode(_:)
 
-    @Test(arguments: [
-        ("", ""),
-        ("a", "01100001"),
-        ("é", "11101001"),  // upper half of ISO/IEC 8859-1
-        ("ÿ", "11111111"),  // last character of ISO/IEC 8859-1
-        ("\r\n", "00001101" + "00001010"),  // one Character, two bytes
-    ])
-    func encodeLatin1Bytes(
-        message: String,
+    @Test(
+        arguments: [
+            ([], ""),
+            ([0x61], "01100001"),
+            ([0x0D, 0x0A], "00001101" + "00001010"),
+        ] as [([UInt8], String)]
+    )
+    func encodeEachByteInEightBits(
+        bytes: [UInt8],
         expectedBits: String
     ) {
-        #expect(ByteEncoder.encode(message).bitString == expectedBits)
+        #expect(ByteEncoder.encode(bytes).bitString == expectedBits)
     }
 }

@@ -35,14 +35,4 @@ extension QREncodingMode {
         case .kanji: 0b1000
         }
     }
-
-    /// The encoder that packs the characters of the mode into data bits.
-    var encoder: any ModeEncoder.Type {
-        switch self {
-        case .numeric: NumericEncoder.self
-        case .alphanumeric: AlphanumericEncoder.self
-        case .byte: ByteEncoder.self
-        case .kanji: KanjiEncoder.self
-        }
-    }
 }
