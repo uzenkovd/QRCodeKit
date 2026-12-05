@@ -5,49 +5,29 @@
 //  Created by Dmytro Uzenkov on 15.08.2026.
 //
 
-/// The pipeline step that encodes a message into the data codewords
-/// of a symbol: one segment with the message, a terminator, and padding
+/// The pipeline step that encodes the segmentation of a QR code into
+/// the data codewords of its symbol, followed by a terminator and padding
 /// up to the data capacity.
 enum DataEncoder {
     static func encode(
-        _ message: String,
+        _ segmentation: QRSegmentation,
         using configuration: QRConfiguration
     ) -> [UInt8] {
         let capacity = configuration.dataBitCapacity
 
         var buffer = BitBuffer(minimumCapacity: capacity)
 
-        appendSegment(for: message, using: configuration, to: &buffer)
+        segmentation.append(to: &buffer, version: configuration.version)
 
         precondition(
             buffer.count <= capacity,
-            "Message exceeds the data capacity of the configuration"
+            "Segmentation exceeds the data capacity of the configuration"
         )
 
         appendTerminator(to: &buffer, capacity: capacity)
         appendPadding(to: &buffer, capacity: capacity)
 
         return buffer.bytes
-    }
-}
-
-// MARK: - Segment
-
-private extension DataEncoder {
-    /// Appends the mode indicator, the character count indicator
-    /// and the data bits of the message.
-    static func appendSegment(
-        for message: String,
-        using configuration: QRConfiguration,
-        to buffer: inout BitBuffer
-    ) {
-        let mode = configuration.encodingMode
-        let characterCount = mode.encoder.characterCount(for: message)
-        let characterCountIndicatorBitCount = configuration.characterCountIndicatorBitCount
-
-        buffer.append(mode.indicator, bitCount: QREncodingMode.indicatorBitCount)
-        buffer.append(UInt32(characterCount), bitCount: characterCountIndicatorBitCount)
-        buffer.append(contentsOf: mode.encoder.encode(message))
     }
 }
 

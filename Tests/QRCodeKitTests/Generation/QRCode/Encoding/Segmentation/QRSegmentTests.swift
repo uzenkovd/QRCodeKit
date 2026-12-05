@@ -1,0 +1,104 @@
+//
+//  QRSegmentTests.swift
+//  QRCodeKit
+//
+//  Created by Dmytro Uzenkov on 05.12.2026.
+//
+
+import Testing
+
+@testable import QRCodeKit
+
+@Suite
+struct QRSegmentTests {
+    // MARK: - encodingMode
+
+    @Test(
+        arguments: [
+            (.numeric("1"), .numeric),
+            (.alphanumeric("A"), .alphanumeric),
+            (.byte([0x61]), .byte),
+            (.kanji("漢"), .kanji),
+        ] as [(QRSegment, QREncodingMode)]
+    )
+    func encodingModeMatchesCase(
+        segment: QRSegment,
+        expectedMode: QREncodingMode
+    ) {
+        #expect(segment.encodingMode == expectedMode)
+    }
+
+    // MARK: - characterCount
+
+    @Test(
+        arguments: [
+            (.numeric("123"), 3),
+            (.alphanumeric("AB"), 2),
+            (.byte([0x0D, 0x0A]), 2),
+            (.kanji("漢字"), 2),
+        ] as [(QRSegment, Int)]
+    )
+    func characterCountCountsCharactersOrBytes(
+        segment: QRSegment,
+        expectedCount: Int
+    ) {
+        #expect(segment.characterCount == expectedCount)
+    }
+
+    // MARK: - bitCount(in:)
+
+    @Test(arguments: [QRVersion.v1, .v10, .v27])
+    func bitCountMatchesAppendedBitCount(
+        version: QRVersion
+    ) {
+        let segments: [QRSegment] = [
+            .numeric("12345"),
+            .alphanumeric("AB"),
+            .byte([0x61]),
+            .kanji("漢"),
+        ]
+
+        for segment in segments {
+            var buffer = BitBuffer()
+            segment.append(to: &buffer, version: version)
+
+            #expect(segment.bitCount(in: version) == buffer.count)
+        }
+    }
+
+    // MARK: - append(to:version:)
+
+    @Test(
+        arguments: [
+            (.numeric("1"), "0001" + "0000000001" + "0001"),
+            (.alphanumeric("A"), "0010" + "000000001" + "001010"),
+            (.byte([0x61]), "0100" + "00000001" + "01100001"),
+            (.kanji("漢"), "1000" + "00000001" + "0011100111111"),
+        ] as [(QRSegment, String)]
+    )
+    func appendModeIndicatorCharacterCountIndicatorAndData(
+        segment: QRSegment,
+        expectedBits: String
+    ) {
+        var buffer = BitBuffer()
+        segment.append(to: &buffer, version: .v1)
+
+        #expect(buffer.bitString == expectedBits)
+    }
+
+    @Test(
+        arguments: [
+            (.v9, "0100" + "00000001"),
+            (.v10, "0100" + "0000000000000001"),
+        ] as [(QRVersion, String)]
+    )
+    func characterCountIndicatorWidensWithVersion(
+        version: QRVersion,
+        expectedIndicators: String
+    ) {
+        var buffer = BitBuffer()
+        QRSegment.byte([0x61]).append(to: &buffer, version: version)
+
+        #expect(buffer.bitString.hasPrefix(expectedIndicators))
+    }
+}

@@ -35,6 +35,14 @@ struct BitBufferTests {
         #expect(buffer.bytes.isEmpty)
     }
 
+    @Test
+    func initializesBufferWithBytes() {
+        let buffer = BitBuffer([0b1010_0000, 0xFF])
+
+        #expect(buffer.count == 16)
+        #expect(buffer.bitString == "10100000" + "11111111")
+    }
+
     // MARK: - reserveCapacity(_:)
 
     @Test

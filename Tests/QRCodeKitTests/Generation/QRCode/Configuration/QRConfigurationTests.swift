@@ -11,23 +11,17 @@ import Testing
 
 @Suite
 struct QRConfigurationTests {
-    // MARK: - characterCountIndicatorBitCount
+    // MARK: - largest
 
-    @Test(
-        arguments: [
-            (.v9, .numeric, 10),
-            (.v10, .byte, 16),
-            (.v40, .alphanumeric, 13),
-        ] as [(QRVersion, QREncodingMode, Int)]
-    )
-    func characterCountIndicatorBitCountDependsOnVersionAndMode(
-        version: QRVersion,
-        mode: QREncodingMode,
-        expectedBitCount: Int
-    ) {
-        let configuration = QRConfiguration(version, .M, mode)
+    @Test
+    func largestHasLargestDataCapacity() {
+        let capacities = QRVersion.allCases.flatMap { version in
+            QRErrorCorrectionLevel.allCases.map { level in
+                QRConfiguration(version, level).dataBitCapacity
+            }
+        }
 
-        #expect(configuration.characterCountIndicatorBitCount == expectedBitCount)
+        #expect(QRConfiguration.largest.dataBitCapacity == capacities.max())
     }
 
     // MARK: - dataBitCapacity
@@ -43,38 +37,25 @@ struct QRConfigurationTests {
         level: QRErrorCorrectionLevel,
         dataCodewordCount: Int
     ) {
-        let configuration = QRConfiguration(version, level, .byte)
+        let configuration = QRConfiguration(version, level)
 
         #expect(configuration.dataBitCapacity == dataCodewordCount * 8)
     }
 
-    // MARK: - canFit(characterCount:)
+    // MARK: - canFit(_:)
 
     @Test(arguments: QRVersion.allCases, QRErrorCorrectionLevel.allCases)
     func canFitMatchesCharacterCapacityTable(
         version: QRVersion,
         level: QRErrorCorrectionLevel
     ) {
+        let configuration = QRConfiguration(version, level)
+
         for mode in QREncodingMode.allCases {
-            let configuration = QRConfiguration(version, level, mode)
             let capacity = CharacterCapacityTable.capacity(for: version, level: level, mode: mode)
 
-            #expect(configuration.canFit(characterCount: capacity))
-            #expect(!configuration.canFit(characterCount: capacity + 1))
-        }
-    }
-
-    @Test(arguments: QRVersion.allCases, QRErrorCorrectionLevel.allCases)
-    func characterCountIndicatorHoldsCharacterCapacity(
-        version: QRVersion,
-        level: QRErrorCorrectionLevel
-    ) {
-        for mode in QREncodingMode.allCases {
-            let configuration = QRConfiguration(version, level, mode)
-            let capacity = CharacterCapacityTable.capacity(for: version, level: level, mode: mode)
-            let maximumIndicatorValue = (1 << configuration.characterCountIndicatorBitCount) - 1
-
-            #expect(capacity <= maximumIndicatorValue)
+            #expect(configuration.canFit(QRSegmentation(mode, characterCount: capacity)))
+            #expect(!configuration.canFit(QRSegmentation(mode, characterCount: capacity + 1)))
         }
     }
 }

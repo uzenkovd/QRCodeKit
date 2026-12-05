@@ -5,38 +5,30 @@
 //  Created by Dmytro Uzenkov on 11.09.2026.
 //
 
-/// The parameters a QR code is generated with,
-/// resolved from the message and the requested ``QROptions``.
+/// The parameters of the symbol that a QR code is generated with,
+/// resolved from its segmentation and the requested ``QROptions``.
 struct QRConfiguration: Equatable {
     let version: QRVersion
-    let encodingMode: QREncodingMode
     let errorCorrectionLevel: QRErrorCorrectionLevel
 }
 
 // MARK: - Capacity
 
 extension QRConfiguration {
-    /// The number of bits in the character count indicator.
-    var characterCountIndicatorBitCount: Int {
-        CharacterCountIndicator.bitCount(for: version, mode: encodingMode)
-    }
+    /// The configuration with the largest data capacity.
+    static let largest = QRConfiguration(version: .max, errorCorrectionLevel: .min)
 
     /// The number of bits in the data codewords of the symbol.
     var dataBitCapacity: Int {
         errorCorrectionLayout.totalDataCodewordCount * UInt8.bitWidth
     }
 
-    /// Returns a Boolean value indicating whether a message with the given
-    /// number of characters fits in the data codewords of the symbol.
+    /// Returns a Boolean value indicating whether the segmentation fits
+    /// in the data codewords of the symbol.
     func canFit(
-        characterCount: Int
+        _ segmentation: QRSegmentation
     ) -> Bool {
-        let requiredBitCount =
-            QREncodingMode.indicatorBitCount
-            + characterCountIndicatorBitCount
-            + encodingMode.encoder.bitCount(forCharacterCount: characterCount)
-
-        return requiredBitCount <= dataBitCapacity
+        segmentation.bitCount(in: version) <= dataBitCapacity
     }
 }
 
