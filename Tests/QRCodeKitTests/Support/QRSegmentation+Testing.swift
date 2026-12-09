@@ -14,7 +14,7 @@ extension QRSegmentation {
         _ mode: QREncodingMode,
         characterCount: Int
     ) {
-        let segment: QRSegment =
+        let content: QRSegment.Content =
             switch mode {
             case .numeric: .numeric(String(repeating: "1", count: characterCount))
             case .alphanumeric: .alphanumeric(String(repeating: "A", count: characterCount))
@@ -22,6 +22,6 @@ extension QRSegmentation {
             case .kanji: .kanji(String(repeating: "漢", count: characterCount))
             }
 
-        self.init(segments: [segment])
+        self.init(segments: [QRSegment(content)])
     }
 }

@@ -10,11 +10,10 @@
 enum QRCharacterSet {
     /// ISO/IEC 8859-1 (Latin-1).
     case latin1
-}
 
-// MARK: - Default
+    /// UTF-8, which represents every Unicode character.
+    case utf8
 
-extension QRCharacterSet {
     /// The character set that decoders assume when a symbol has no ECI.
     static let `default`: QRCharacterSet = .latin1
 }
@@ -22,6 +21,15 @@ extension QRCharacterSet {
 // MARK: - Encoding
 
 extension QRCharacterSet {
+    /// The ECI assignment number that identifies the character set
+    /// in a symbol.
+    var eciAssignmentNumber: Int {
+        switch self {
+        case .latin1: 3
+        case .utf8: 26
+        }
+    }
+
     /// Returns the bytes of the message in the character set, or `nil`
     /// if a character is outside the character set.
     func bytes(
@@ -29,9 +37,12 @@ extension QRCharacterSet {
     ) -> [UInt8]? {
         switch self {
         case .latin1: latin1Bytes(for: message)
+        case .utf8: Array(message.utf8)
         }
     }
 }
+
+// MARK: - ISO/IEC 8859-1
 
 private extension QRCharacterSet {
     func latin1Bytes(

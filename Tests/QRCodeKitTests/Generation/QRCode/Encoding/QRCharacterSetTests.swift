@@ -18,6 +18,21 @@ struct QRCharacterSetTests {
         #expect(QRCharacterSet.default == .latin1)
     }
 
+    // MARK: - eciAssignmentNumber
+
+    @Test(
+        arguments: [
+            (.latin1, 3),
+            (.utf8, 26),
+        ] as [(QRCharacterSet, Int)]
+    )
+    func eciAssignmentNumber(
+        characterSet: QRCharacterSet,
+        expectedNumber: Int
+    ) {
+        #expect(characterSet.eciAssignmentNumber == expectedNumber)
+    }
+
     // MARK: - bytes(for:)
 
     @Test(
@@ -39,5 +54,20 @@ struct QRCharacterSetTests {
         message: String
     ) {
         #expect(QRCharacterSet.latin1.bytes(for: message) == nil)
+    }
+
+    @Test(
+        arguments: [
+            ("", []),
+            ("Café", [0x43, 0x61, 0x66, 0xC3, 0xA9]),
+            ("П", [0xD0, 0x9F]),
+            ("🙂", [0xF0, 0x9F, 0x99, 0x82]),
+        ] as [(String, [UInt8])]
+    )
+    func utf8Bytes(
+        message: String,
+        expectedBytes: [UInt8]
+    ) {
+        #expect(QRCharacterSet.utf8.bytes(for: message) == expectedBytes)
     }
 }

@@ -6,16 +6,14 @@
 //
 
 /// The pipeline step that divides a message into segments, choosing
-/// the encoding mode that the options leave unspecified.
+/// the encoding mode that the options leave unspecified and the character
+/// set of byte mode.
 enum MessageSegmenter {
     static func segmentation(
         for message: String,
         options: QROptions
     ) throws -> QRSegmentation {
-        guard let automaticSegmentation = automaticSegmentation(for: message) else {
-            throw QRCodeError.unsupportedMessage
-        }
-
+        let automaticSegmentation = automaticSegmentation(for: message)
         let segmentation: QRSegmentation
 
         if let mode = options.encodingMode {
@@ -39,22 +37,25 @@ enum MessageSegmenter {
 // MARK: - Encoding Mode
 
 private extension MessageSegmenter {
-    /// The encoding modes in the order they are tried when none is requested.
+    /// The encoding modes that are tried in order before byte mode,
+    /// which can encode any message.
     static let automaticEncodingModes: [QREncodingMode] = [
         .numeric,
         .alphanumeric,
         .kanji,
-        .byte,
     ]
 
-    /// Returns the segmentation in the first automatic encoding mode that
-    /// can encode the message, or `nil` if no mode can encode it.
+    /// Returns the message as one segment in the first automatic encoding
+    /// mode that can encode it, or in byte mode if none can.
     static func automaticSegmentation(
         for message: String
-    ) -> QRSegmentation? {
-        automaticEncodingModes.lazy
-            .compactMap { segmentation(for: message, in: $0) }
-            .first
+    ) -> QRSegmentation {
+        let segment =
+            automaticEncodingModes.lazy
+            .compactMap { Self.segment(for: message, in: $0) }
+            .first ?? byteSegment(for: message)
+
+        return QRSegmentation(segments: [segment])
     }
 
     /// Returns the message as one segment in the given mode, or `nil`
@@ -71,11 +72,31 @@ private extension MessageSegmenter {
         in mode: QREncodingMode
     ) -> QRSegment? {
         switch mode {
-        case .numeric: NumericEncoder.canEncode(message) ? .numeric(message) : nil
-        case .alphanumeric: AlphanumericEncoder.canEncode(message) ? .alphanumeric(message) : nil
-        case .byte: QRCharacterSet.default.bytes(for: message).map(QRSegment.byte)
-        case .kanji: KanjiEncoder.canEncode(message) ? .kanji(message) : nil
+        case .numeric: NumericEncoder.canEncode(message) ? QRSegment(.numeric(message)) : nil
+        case .alphanumeric:
+            AlphanumericEncoder.canEncode(message) ? QRSegment(.alphanumeric(message)) : nil
+        case .byte: byteSegment(for: message)
+        case .kanji: KanjiEncoder.canEncode(message) ? QRSegment(.kanji(message)) : nil
         }
+    }
+}
+
+// MARK: - Character Set
+
+private extension MessageSegmenter {
+    /// Returns the message as bytes in the default character set if it can
+    /// represent every character, or in UTF-8 after an ECI header otherwise.
+    static func byteSegment(
+        for message: String
+    ) -> QRSegment {
+        if let bytes = QRCharacterSet.default.bytes(for: message) {
+            return QRSegment(.byte(bytes))
+        }
+
+        // Never nil: UTF-8 represents every character
+        let bytes = QRCharacterSet.utf8.bytes(for: message)!
+
+        return QRSegment(.byte(bytes), eci: .utf8)
     }
 }
 

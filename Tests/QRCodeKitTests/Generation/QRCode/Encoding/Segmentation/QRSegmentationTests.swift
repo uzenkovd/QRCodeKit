@@ -11,7 +11,12 @@ import Testing
 
 @Suite
 struct QRSegmentationTests {
-    private let segmentation = QRSegmentation(segments: [.numeric("123"), .byte([0x61])])
+    private let segmentation = QRSegmentation(
+        segments: [
+            QRSegment(.numeric("123")),
+            QRSegment(.byte([0x61])),
+        ]
+    )
 
     // MARK: - bitCount(in:)
 
