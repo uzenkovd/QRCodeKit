@@ -13,7 +13,8 @@ public enum QREncodingMode: CaseIterable, Hashable, Sendable {
     /// Digits 0–9, uppercase letters A–Z, space and `$ % * + - . / :`.
     case alphanumeric
 
-    /// ISO/IEC 8859-1 (Latin-1) characters.
+    /// Bytes that represent characters in a character set,
+    /// such as ISO/IEC 8859-1 (Latin-1) or UTF-8.
     case byte
 
     /// Double-byte Shift JIS characters, such as kanji and kana.

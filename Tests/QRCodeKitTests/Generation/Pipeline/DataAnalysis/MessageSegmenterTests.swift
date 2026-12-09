@@ -15,10 +15,10 @@ struct MessageSegmenterTests {
 
     @Test(
         arguments: [
-            ("0123456789", .numeric("0123456789")),
-            ("HELLO WORLD", .alphanumeric("HELLO WORLD")),
-            ("Café", .byte([0x43, 0x61, 0x66, 0xE9])),
-            ("日本語", .kanji("日本語")),
+            ("0123456789", QRSegment(.numeric("0123456789"))),
+            ("HELLO WORLD", QRSegment(.alphanumeric("HELLO WORLD"))),
+            ("Café", QRSegment(.byte([0x43, 0x61, 0x66, 0xE9]))),
+            ("日本語", QRSegment(.kanji("日本語"))),
         ] as [(String, QRSegment)]
     )
     func usesAutomaticEncodingModeWhenNoneIsRequested(
@@ -36,14 +36,7 @@ struct MessageSegmenterTests {
 
         let segmentation = try MessageSegmenter.segmentation(for: "12345", options: options)
 
-        #expect(segmentation.segments == [.byte(Array("12345".utf8))])
-    }
-
-    @Test
-    func throwsUnsupportedMessageWhenNoModeCanEncodeMessage() {
-        #expect(throws: QRCodeError.unsupportedMessage) {
-            try MessageSegmenter.segmentation(for: "🙂", options: QROptions())
-        }
+        #expect(segmentation.segments == [QRSegment(.byte(Array("12345".utf8)))])
     }
 
     @Test
@@ -53,6 +46,26 @@ struct MessageSegmenterTests {
         #expect(throws: QRCodeError.wrongEncodingModeForMessage) {
             try MessageSegmenter.segmentation(for: "ABC", options: options)
         }
+    }
+
+    // MARK: - Character Set
+
+    @Test(arguments: ["Привіт", "🙂", "Café 🙂"])
+    func encodesTextOutsideDefaultCharacterSetInUTF8(
+        message: String
+    ) throws {
+        let segmentation = try MessageSegmenter.segmentation(for: message, options: QROptions())
+
+        #expect(segmentation.segments == [QRSegment(.byte(Array(message.utf8)), eci: .utf8)])
+    }
+
+    @Test
+    func encodesRequestedByteModeInUTF8WhenNeeded() throws {
+        let options = QROptions(encodingMode: .byte)
+
+        let segmentation = try MessageSegmenter.segmentation(for: "Привет", options: options)
+
+        #expect(segmentation.segments == [QRSegment(.byte(Array("Привет".utf8)), eci: .utf8)])
     }
 
     // MARK: - Capacity
@@ -86,6 +99,26 @@ struct MessageSegmenterTests {
 
         #expect(throws: QRCodeError.messageIsTooLong) {
             try MessageSegmenter.segmentation(for: message, options: options)
+        }
+    }
+
+    @Test
+    func fitsUTF8TextInCapacityLeftAfterECIHeader() {
+        // 2952 bytes, the most that fit in 40-L after the header
+        let message = String(repeating: "і", count: 1476)
+
+        #expect(throws: Never.self) {
+            try MessageSegmenter.segmentation(for: message, options: QROptions())
+        }
+    }
+
+    @Test
+    func throwsMessageIsTooLongWhenECIHeaderLeavesNoRoom() {
+        // 2953 bytes, which fit in 40-L only without the header
+        let message = String(repeating: "і", count: 1476) + "a"
+
+        #expect(throws: QRCodeError.messageIsTooLong) {
+            try MessageSegmenter.segmentation(for: message, options: QROptions())
         }
     }
 }

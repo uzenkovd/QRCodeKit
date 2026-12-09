@@ -15,7 +15,7 @@ struct DataEncoderTests {
 
     @Test
     func encodeAnnexIExample() {
-        let segmentation = QRSegmentation(segments: [.numeric(AnnexIExample.message)])
+        let segmentation = QRSegmentation(segments: [QRSegment(.numeric(AnnexIExample.message))])
         let configuration = QRConfiguration(
             AnnexIExample.version,
             AnnexIExample.errorCorrectionLevel
@@ -30,7 +30,7 @@ struct DataEncoderTests {
 
     @Test
     func appendTerminatorAlignmentAndPadCodewords() {
-        let segmentation = QRSegmentation(segments: [.numeric("1")])
+        let segmentation = QRSegmentation(segments: [QRSegment(.numeric("1"))])
 
         let codewords = DataEncoder.encode(segmentation, using: QRConfiguration(.v1, .H))
 
@@ -41,7 +41,7 @@ struct DataEncoderTests {
     @Test
     func shortenTerminatorAtEndOfCapacity() {
         let message = "ABCDEFGHIJKLMNOP"  // 101 of the 104 data bits of 1-Q
-        let segmentation = QRSegmentation(segments: [.alphanumeric(message)])
+        let segmentation = QRSegmentation(segments: [QRSegment(.alphanumeric(message))])
         let dataBits = AlphanumericEncoder.encode(message).bitString
 
         let codewords = DataEncoder.encode(segmentation, using: QRConfiguration(.v1, .Q))
@@ -52,7 +52,7 @@ struct DataEncoderTests {
     @Test
     func omitTerminatorAtExactCapacity() {
         let message = "1234567890123456789012345678901234"  // all 128 data bits of 1-M
-        let segmentation = QRSegmentation(segments: [.numeric(message)])
+        let segmentation = QRSegmentation(segments: [QRSegment(.numeric(message))])
         let dataBits = NumericEncoder.encode(message).bitString
 
         let codewords = DataEncoder.encode(segmentation, using: QRConfiguration(.v1, .M))

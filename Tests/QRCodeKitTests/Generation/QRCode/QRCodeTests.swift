@@ -28,6 +28,13 @@ struct QRCodeTests {
         #expect(contentQRCode == stringQRCode)
     }
 
+    @Test
+    func encodesTextOutsideLatin1InByteMode() throws {
+        let qrCode = try QRCode("🙂𠜎")
+
+        #expect(qrCode.encodingMode == .byte)
+    }
+
     // MARK: - Validation
 
     @Test
@@ -41,13 +48,6 @@ struct QRCodeTests {
     func rejectsEmptyContent() {
         #expect(throws: QRCodeError.emptyMessage) {
             try QRCode(.text(""))
-        }
-    }
-
-    @Test
-    func rejectsUnsupportedMessage() {
-        #expect(throws: QRCodeError.unsupportedMessage) {
-            try QRCode("🙂𠜎")
         }
     }
 
