@@ -13,11 +13,12 @@ struct QROptionsTests {
     // MARK: - Initialization
 
     @Test
-    func leavesAllOptionsUnsetByDefault() {
+    func usesDefaultValues() {
         let options = QROptions()
 
         #expect(options.version == nil)
         #expect(options.encodingMode == nil)
+        #expect(options.allowsECI)
         #expect(options.errorCorrectionLevel == nil)
         #expect(options.mask == nil)
     }
@@ -27,12 +28,14 @@ struct QROptionsTests {
         let options = QROptions(
             version: .v10,
             encodingMode: .byte,
+            allowsECI: false,
             errorCorrectionLevel: .H,
             mask: .pattern6
         )
 
         #expect(options.version == .v10)
         #expect(options.encodingMode == .byte)
+        #expect(!options.allowsECI)
         #expect(options.errorCorrectionLevel == .H)
         #expect(options.mask == .pattern6)
     }
@@ -45,6 +48,7 @@ struct QROptionsTests {
 
         options.version = .v10
         options.encodingMode = .byte
+        options.allowsECI = false
         options.errorCorrectionLevel = .H
         options.mask = .pattern6
 
@@ -53,6 +57,7 @@ struct QROptionsTests {
                 == QROptions(
                     version: .v10,
                     encodingMode: .byte,
+                    allowsECI: false,
                     errorCorrectionLevel: .H,
                     mask: .pattern6
                 )
@@ -71,6 +76,7 @@ struct QROptionsTests {
     @Test(arguments: [
         QROptions(version: .v2),
         QROptions(encodingMode: .byte),
+        QROptions(allowsECI: false),
         QROptions(errorCorrectionLevel: .H),
         QROptions(mask: .pattern3),
     ])

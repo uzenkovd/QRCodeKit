@@ -18,7 +18,7 @@ extension QRSegmentation {
             switch mode {
             case .numeric: .numeric(String(repeating: "1", count: characterCount))
             case .alphanumeric: .alphanumeric(String(repeating: "A", count: characterCount))
-            case .byte: .byte([UInt8](repeating: 0x61, count: characterCount))
+            case .byte: .byte([UInt8](repeating: 0x61, count: characterCount), .latin1)
             case .kanji: .kanji(String(repeating: "漢", count: characterCount))
             }
 

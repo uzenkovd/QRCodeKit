@@ -14,7 +14,7 @@ struct QRSegmentationTests {
     private let segmentation = QRSegmentation(
         segments: [
             QRSegment(.numeric("123")),
-            QRSegment(.byte([0x61])),
+            QRSegment(.byte([0x61], .latin1)),
         ]
     )
 

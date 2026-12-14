@@ -17,7 +17,7 @@ struct MessageSegmenterTests {
         arguments: [
             ("0123456789", QRSegment(.numeric("0123456789"))),
             ("HELLO WORLD", QRSegment(.alphanumeric("HELLO WORLD"))),
-            ("Café", QRSegment(.byte([0x43, 0x61, 0x66, 0xE9]))),
+            ("Café", QRSegment(.byte([0x43, 0x61, 0x66, 0xE9], .latin1))),
             ("日本語", QRSegment(.kanji("日本語"))),
         ] as [(String, QRSegment)]
     )
@@ -36,7 +36,7 @@ struct MessageSegmenterTests {
 
         let segmentation = try MessageSegmenter.segmentation(for: "12345", options: options)
 
-        #expect(segmentation.segments == [QRSegment(.byte(Array("12345".utf8)))])
+        #expect(segmentation.segments == [QRSegment(.byte(Array("12345".utf8), .latin1))])
     }
 
     @Test
@@ -50,22 +50,35 @@ struct MessageSegmenterTests {
 
     // MARK: - Character Set
 
-    @Test(arguments: ["Привіт", "🙂", "Café 🙂"])
+    @Test(arguments: ["Привіт", "Café 🙂"])
     func encodesTextOutsideDefaultCharacterSetInUTF8(
         message: String
     ) throws {
         let segmentation = try MessageSegmenter.segmentation(for: message, options: QROptions())
 
-        #expect(segmentation.segments == [QRSegment(.byte(Array(message.utf8)), eci: .utf8)])
+        let expectedSegment = QRSegment(.byte(Array(message.utf8), .utf8), eci: .utf8)
+
+        #expect(segmentation.segments == [expectedSegment])
     }
 
     @Test
     func encodesRequestedByteModeInUTF8WhenNeeded() throws {
         let options = QROptions(encodingMode: .byte)
 
-        let segmentation = try MessageSegmenter.segmentation(for: "Привет", options: options)
+        let segmentation = try MessageSegmenter.segmentation(for: "日本語", options: options)
 
-        #expect(segmentation.segments == [QRSegment(.byte(Array("Привет".utf8)), eci: .utf8)])
+        let expectedSegment = QRSegment(.byte(Array("日本語".utf8), .utf8), eci: .utf8)
+
+        #expect(segmentation.segments == [expectedSegment])
+    }
+
+    @Test
+    func omitsECIHeaderWhenNotAllowed() throws {
+        let options = QROptions(allowsECI: false)
+
+        let segmentation = try MessageSegmenter.segmentation(for: "Привіт", options: options)
+
+        #expect(segmentation.segments == [QRSegment(.byte(Array("Привіт".utf8), .utf8))])
     }
 
     // MARK: - Capacity
