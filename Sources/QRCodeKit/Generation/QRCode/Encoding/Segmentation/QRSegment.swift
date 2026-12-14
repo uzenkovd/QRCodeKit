@@ -10,8 +10,8 @@
 struct QRSegment: Equatable {
     let content: Content
 
-    /// The character set that an ECI header before the segment declares,
-    /// or `nil` if the segment has no ECI header.
+    /// The character set that an ECI header before the segment puts
+    /// in effect from that point on, or `nil` if the segment has no ECI header.
     let eci: QRCharacterSet?
 
     init(
@@ -34,8 +34,8 @@ extension QRSegment {
         /// Characters of alphanumeric mode.
         case alphanumeric(String)
 
-        /// Bytes of characters in a character set.
-        case byte([UInt8])
+        /// Bytes that represent characters in the given character set.
+        case byte([UInt8], QRCharacterSet)
 
         /// Double-byte Shift JIS characters.
         case kanji(String)
@@ -59,7 +59,7 @@ extension QRSegment {
         switch content {
         case .numeric(let text): NumericEncoder.characterCount(for: text)
         case .alphanumeric(let text): AlphanumericEncoder.characterCount(for: text)
-        case .byte(let bytes): ByteEncoder.characterCount(for: bytes)
+        case .byte(let bytes, _): ByteEncoder.characterCount(for: bytes)
         case .kanji(let text): KanjiEncoder.characterCount(for: text)
         }
     }
@@ -127,7 +127,7 @@ private extension QRSegment {
         switch content {
         case .numeric(let text): NumericEncoder.encode(text)
         case .alphanumeric(let text): AlphanumericEncoder.encode(text)
-        case .byte(let bytes): ByteEncoder.encode(bytes)
+        case .byte(let bytes, _): ByteEncoder.encode(bytes)
         case .kanji(let text): KanjiEncoder.encode(text)
         }
     }

@@ -17,7 +17,7 @@ struct QRSegmentTests {
         arguments: [
             (.numeric("1"), .numeric),
             (.alphanumeric("A"), .alphanumeric),
-            (.byte([0x61]), .byte),
+            (.byte([0x61], .latin1), .byte),
             (.kanji("漢"), .kanji),
         ] as [(QRSegment.Content, QREncodingMode)]
     )
@@ -34,7 +34,7 @@ struct QRSegmentTests {
         arguments: [
             (.numeric("123"), 3),
             (.alphanumeric("AB"), 2),
-            (.byte([0x0D, 0x0A]), 2),
+            (.byte([0x0D, 0x0A], .latin1), 2),
             (.kanji("漢字"), 2),
         ] as [(QRSegment.Content, Int)]
     )
@@ -54,9 +54,9 @@ struct QRSegmentTests {
         let segments = [
             QRSegment(.numeric("12345")),
             QRSegment(.alphanumeric("AB")),
-            QRSegment(.byte([0x61])),
+            QRSegment(.byte([0x61], .latin1)),
             QRSegment(.kanji("漢")),
-            QRSegment(.byte([0x61]), eci: .utf8),
+            QRSegment(.byte([0x61], .utf8), eci: .utf8),
         ]
 
         for segment in segments {
@@ -73,7 +73,7 @@ struct QRSegmentTests {
         arguments: [
             (.numeric("1"), "0001" + "0000000001" + "0001"),
             (.alphanumeric("A"), "0010" + "000000001" + "001010"),
-            (.byte([0x61]), "0100" + "00000001" + "01100001"),
+            (.byte([0x61], .latin1), "0100" + "00000001" + "01100001"),
             (.kanji("漢"), "1000" + "00000001" + "0011100111111"),
         ] as [(QRSegment.Content, String)]
     )
@@ -90,9 +90,25 @@ struct QRSegmentTests {
     @Test
     func appendECIHeaderBeforeModeIndicator() {
         var buffer = BitBuffer()
-        QRSegment(.byte([0x61]), eci: .utf8).append(to: &buffer, version: .v1)
+        QRSegment(.byte([0x61], .utf8), eci: .utf8).append(to: &buffer, version: .v1)
 
         #expect(buffer.bitString == "0111" + "00011010" + "0100" + "00000001" + "01100001")
+    }
+
+    @Test
+    func appendECIHeaderBeforeAnyEncodingMode() {
+        var buffer = BitBuffer()
+        QRSegment(.numeric("1"), eci: .utf8).append(to: &buffer, version: .v1)
+
+        #expect(buffer.bitString == "0111" + "00011010" + "0001" + "0000000001" + "0001")
+    }
+
+    @Test
+    func appendNoECIHeaderForUndeclaredCharacterSet() {
+        var buffer = BitBuffer()
+        QRSegment(.byte([0x61], .utf8)).append(to: &buffer, version: .v1)
+
+        #expect(buffer.bitString == "0100" + "00000001" + "01100001")
     }
 
     @Test(
@@ -106,7 +122,7 @@ struct QRSegmentTests {
         expectedIndicators: String
     ) {
         var buffer = BitBuffer()
-        QRSegment(.byte([0x61])).append(to: &buffer, version: version)
+        QRSegment(.byte([0x61], .latin1)).append(to: &buffer, version: version)
 
         #expect(buffer.bitString.hasPrefix(expectedIndicators))
     }
