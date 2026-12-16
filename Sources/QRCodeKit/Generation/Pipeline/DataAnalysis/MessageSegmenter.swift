@@ -99,8 +99,8 @@ private extension MessageSegmenter {
 
 private extension MessageSegmenter {
     /// Returns the message as bytes in the default character set if it can
-    /// represent every character, or in UTF-8 otherwise, declared with
-    /// an ECI header if `allowsECI` is `true`.
+    /// represent every character, or otherwise in Shift JIS or UTF-8,
+    /// declared with an ECI header if `allowsECI` is `true`.
     static func byteSegment(
         for message: String,
         allowsECI: Bool
@@ -109,10 +109,27 @@ private extension MessageSegmenter {
             return QRSegment(.byte(bytes, .default))
         }
 
-        // Never nil: UTF-8 represents every character
-        let bytes = QRCharacterSet.utf8.bytes(for: message)!
+        let (bytes, characterSet) = shiftJISOrUTF8Bytes(for: message)
 
-        return QRSegment(.byte(bytes, .utf8), eci: allowsECI ? .utf8 : nil)
+        return QRSegment(.byte(bytes, characterSet), eci: allowsECI ? characterSet : nil)
+    }
+
+    /// Returns the message in Shift JIS if it takes fewer bytes than in UTF-8,
+    /// and in UTF-8 otherwise, since every decoder reads UTF-8.
+    static func shiftJISOrUTF8Bytes(
+        for message: String
+    ) -> (bytes: [UInt8], characterSet: QRCharacterSet) {
+        // Never nil: UTF-8 represents every character
+        let utf8Bytes = QRCharacterSet.utf8.bytes(for: message)!
+
+        guard
+            let shiftJISBytes = QRCharacterSet.shiftJIS.bytes(for: message),
+            shiftJISBytes.count < utf8Bytes.count
+        else {
+            return (utf8Bytes, .utf8)
+        }
+
+        return (shiftJISBytes, .shiftJIS)
     }
 }
 

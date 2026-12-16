@@ -5,14 +5,56 @@
 //  Created by Dmytro Uzenkov on 15.12.2026.
 //
 
-/// The Shift JIS encoding of the characters of JIS X 0208.
+/// The Shift JIS encoding, which represents the characters of JIS X 0201
+/// in one byte and the characters of JIS X 0208 in two.
 enum ShiftJIS {
+    /// Returns the bytes of the message in Shift JIS, or `nil` if Shift JIS
+    /// cannot represent a character unambiguously.
+    static func bytes(
+        for message: String
+    ) -> [UInt8]? {
+        var bytes: [UInt8] = []
+
+        for scalar in message.unicodeScalars {
+            if let byte = singleByte(for: scalar) {
+                bytes.append(byte)
+            } else if let code = doubleByteCode(for: scalar) {
+                bytes.append(UInt8(code >> 8))
+                bytes.append(UInt8(code & 0xFF))
+            } else {
+                return nil
+            }
+        }
+
+        return bytes
+    }
+
     /// Returns the double-byte Shift JIS code of the character, or `nil`
     /// if JIS X 0208 does not contain the character.
     static func doubleByteCode(
         for scalar: Unicode.Scalar
     ) -> UInt16? {
         doubleByteCodes[scalar]
+    }
+}
+
+// MARK: - JIS X 0201
+
+private extension ShiftJIS {
+    /// Returns the byte of a character that Shift JIS represents in one byte,
+    /// or `nil` for any other character.
+    ///
+    /// JIS X 0201 assigns bytes 0x5C and 0x7E to `¥` and `‾`, but many decoders
+    /// read them as `\` and `~`, so none of these characters gets a byte.
+    static func singleByte(
+        for scalar: Unicode.Scalar
+    ) -> UInt8? {
+        switch scalar.value {
+        case 0x5C, 0x7E: nil
+        case 0x00...0x7F: UInt8(scalar.value)
+        case 0xFF61...0xFF9F: UInt8(scalar.value - 0xFF61 + 0xA1)
+        default: nil
+        }
     }
 }
 
