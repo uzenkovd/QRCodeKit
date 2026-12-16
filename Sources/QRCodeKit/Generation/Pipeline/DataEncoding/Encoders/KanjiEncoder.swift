@@ -11,13 +11,18 @@ enum KanjiEncoder: ModeEncoder {
     static func canEncode(
         _ message: String
     ) -> Bool {
-        values(for: message) != nil
+        message.unicodeScalars.allSatisfy { value(for: $0) != nil }
     }
 
     static func characterCount(
         for message: String
     ) -> Int {
-        validatedValues(for: message).count
+        precondition(
+            canEncode(message),
+            "Message cannot be encoded in kanji mode"
+        )
+
+        return message.unicodeScalars.count
     }
 
     static func bitCount(
@@ -29,12 +34,15 @@ enum KanjiEncoder: ModeEncoder {
     static func encode(
         _ message: String
     ) -> BitBuffer {
-        let values = validatedValues(for: message)
-        let capacity = bitCount(forCharacterCount: values.count)
+        let characterCount = characterCount(for: message)
+        let capacity = bitCount(forCharacterCount: characterCount)
 
         var buffer = BitBuffer(minimumCapacity: capacity)
 
-        for value in values {
+        for scalar in message.unicodeScalars {
+            // Never nil: characterCount(for:) checks that every character is valid
+            let value = value(for: scalar)!
+
             buffer.append(UInt32(value), bitCount: bitCountPerCharacter)
         }
 
@@ -53,34 +61,6 @@ private extension KanjiEncoder {
         (0x8140...0x9FFC, 0x8140),
         (0xE040...0xEBBF, 0xC140),
     ]
-
-    static func validatedValues(
-        for message: String
-    ) -> [UInt16] {
-        guard let values = values(for: message) else {
-            preconditionFailure("Message cannot be encoded in kanji mode")
-        }
-
-        return values
-    }
-
-    /// Returns the 13-bit values of the message's characters, or `nil`
-    /// if a character cannot be encoded in kanji mode.
-    static func values(
-        for message: String
-    ) -> [UInt16]? {
-        var values: [UInt16] = []
-
-        for scalar in message.unicodeScalars {
-            guard let value = value(for: scalar) else {
-                return nil
-            }
-
-            values.append(value)
-        }
-
-        return values
-    }
 
     /// Returns the 13-bit value of the character as defined in ISO/IEC 18004,
     /// or `nil` if the character cannot be encoded in kanji mode.

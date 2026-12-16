@@ -11,6 +11,30 @@ import Testing
 
 @Suite
 struct ShiftJISTests {
+    // MARK: - bytes(for:)
+
+    @Test(
+        arguments: [
+            ("", []),
+            ("A1 ", [0x41, 0x31, 0x20]),  // ASCII in one byte
+            ("｡ﾟ", [0xA1, 0xDF]),  // first and last half-width katakana in one byte
+            ("東", [0x93, 0x8C]),  // JIS X 0208 in two bytes
+        ] as [(String, [UInt8])]
+    )
+    func bytes(
+        message: String,
+        expectedBytes: [UInt8]
+    ) {
+        #expect(ShiftJIS.bytes(for: message) == expectedBytes)
+    }
+
+    @Test(arguments: ["\\", "~", "¥", "‾", "🙂"])
+    func noBytesForAmbiguousOrMissingCharacter(
+        message: String
+    ) {
+        #expect(ShiftJIS.bytes(for: message) == nil)
+    }
+
     // MARK: - doubleByteCode(for:)
 
     @Test(

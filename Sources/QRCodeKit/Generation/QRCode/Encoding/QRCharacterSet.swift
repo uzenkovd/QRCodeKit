@@ -11,6 +11,10 @@ enum QRCharacterSet {
     /// ISO/IEC 8859-1 (Latin-1).
     case latin1
 
+    /// Shift JIS, which represents most of ASCII, half-width katakana
+    /// and the characters of JIS X 0208.
+    case shiftJIS
+
     /// UTF-8, which represents every Unicode character.
     case utf8
 
@@ -26,6 +30,7 @@ extension QRCharacterSet {
     var eciAssignmentNumber: Int {
         switch self {
         case .latin1: 3
+        case .shiftJIS: 20
         case .utf8: 26
         }
     }
@@ -37,6 +42,7 @@ extension QRCharacterSet {
     ) -> [UInt8]? {
         switch self {
         case .latin1: latin1Bytes(for: message)
+        case .shiftJIS: ShiftJIS.bytes(for: message)
         case .utf8: Array(message.utf8)
         }
     }

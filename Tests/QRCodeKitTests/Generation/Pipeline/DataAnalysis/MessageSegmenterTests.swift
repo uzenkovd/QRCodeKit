@@ -62,12 +62,39 @@ struct MessageSegmenterTests {
     }
 
     @Test
-    func encodesRequestedByteModeInUTF8WhenNeeded() throws {
+    func encodesJapaneseTextInShiftJISWhenShorterThanUTF8() throws {
+        let segmentation = try MessageSegmenter.segmentation(for: "東京 2026", options: QROptions())
+
+        let expectedSegment = QRSegment(
+            .byte([0x93, 0x8C, 0x8B, 0x9E, 0x20, 0x32, 0x30, 0x32, 0x36], .shiftJIS),
+            eci: .shiftJIS
+        )
+
+        #expect(segmentation.segments == [expectedSegment])
+    }
+
+    @Test
+    func encodesTextInUTF8WhenShiftJISIsNotShorter() throws {
+        // Cyrillic letters take two bytes in both character sets
+        let options = QROptions(encodingMode: .byte)
+
+        let segmentation = try MessageSegmenter.segmentation(for: "Добро", options: options)
+
+        let expectedSegment = QRSegment(.byte(Array("Добро".utf8), .utf8), eci: .utf8)
+
+        #expect(segmentation.segments == [expectedSegment])
+    }
+
+    @Test
+    func encodesRequestedByteModeInShiftJISWhenShorter() throws {
         let options = QROptions(encodingMode: .byte)
 
         let segmentation = try MessageSegmenter.segmentation(for: "日本語", options: options)
 
-        let expectedSegment = QRSegment(.byte(Array("日本語".utf8), .utf8), eci: .utf8)
+        let expectedSegment = QRSegment(
+            .byte([0x93, 0xFA, 0x96, 0x7B, 0x8C, 0xEA], .shiftJIS),
+            eci: .shiftJIS
+        )
 
         #expect(segmentation.segments == [expectedSegment])
     }

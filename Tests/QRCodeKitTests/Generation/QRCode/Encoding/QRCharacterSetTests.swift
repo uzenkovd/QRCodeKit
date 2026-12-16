@@ -23,6 +23,7 @@ struct QRCharacterSetTests {
     @Test(
         arguments: [
             (.latin1, 3),
+            (.shiftJIS, 20),
             (.utf8, 26),
         ] as [(QRCharacterSet, Int)]
     )
@@ -54,6 +55,11 @@ struct QRCharacterSetTests {
         message: String
     ) {
         #expect(QRCharacterSet.latin1.bytes(for: message) == nil)
+    }
+
+    @Test
+    func shiftJISBytes() {
+        #expect(QRCharacterSet.shiftJIS.bytes(for: "東A") == [0x93, 0x8C, 0x41])
     }
 
     @Test(
