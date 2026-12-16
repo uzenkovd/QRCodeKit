@@ -5,8 +5,6 @@
 //  Created by Dmytro Uzenkov on 14.09.2026.
 //
 
-import Foundation
-
 /// The encoder of kanji mode, which packs each double-byte Shift JIS
 /// character into 13 bits.
 enum KanjiEncoder: ModeEncoder {
@@ -56,24 +54,6 @@ private extension KanjiEncoder {
         (0xE040...0xEBBF, 0xC140),
     ]
 
-    /// Returns the 13-bit values of the message's characters, or `nil`
-    /// if a character cannot be encoded in kanji mode.
-    static func values(
-        for message: String
-    ) -> [UInt16]? {
-        var values: [UInt16] = []
-
-        for character in message {
-            guard let value = value(for: character) else {
-                return nil
-            }
-
-            values.append(value)
-        }
-
-        return values
-    }
-
     static func validatedValues(
         for message: String
     ) -> [UInt16] {
@@ -84,13 +64,31 @@ private extension KanjiEncoder {
         return values
     }
 
+    /// Returns the 13-bit values of the message's characters, or `nil`
+    /// if a character cannot be encoded in kanji mode.
+    static func values(
+        for message: String
+    ) -> [UInt16]? {
+        var values: [UInt16] = []
+
+        for scalar in message.unicodeScalars {
+            guard let value = value(for: scalar) else {
+                return nil
+            }
+
+            values.append(value)
+        }
+
+        return values
+    }
+
     /// Returns the 13-bit value of the character as defined in ISO/IEC 18004,
     /// or `nil` if the character cannot be encoded in kanji mode.
     static func value(
-        for character: Character
+        for scalar: Unicode.Scalar
     ) -> UInt16? {
         guard
-            let code = shiftJISCode(for: character),
+            let code = ShiftJIS.doubleByteCode(for: scalar),
             let range = codeRanges.first(where: { $0.codes.contains(code) })
         else {
             return nil
@@ -101,22 +99,5 @@ private extension KanjiEncoder {
         let lowByte = adjustedCode & 0xFF
 
         return highByte * 0xC0 + lowByte
-    }
-
-    /// Returns the double-byte Shift JIS code of the character, or `nil`
-    /// if the character is not in Shift JIS or is encoded in a single byte.
-    static func shiftJISCode(
-        for character: Character
-    ) -> UInt16? {
-        guard
-            let data = String(character).data(using: .shiftJIS),
-            data.count == 2
-        else {
-            return nil
-        }
-
-        let bytes = [UInt8](data)
-
-        return UInt16(bytes[0]) << 8 | UInt16(bytes[1])
     }
 }

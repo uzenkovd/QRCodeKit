@@ -23,6 +23,11 @@ struct KanjiEncoderTests {
         #expect(KanjiEncoder.canEncode("漢あア紂"))
     }
 
+    @Test
+    func canEncodeVariantsOfDoubleByteShiftJISCharacters() {
+        #expect(KanjiEncoder.canEncode("〜"))
+    }
+
     @Test(arguments: ["A", "ｱ"])
     func cannotEncodeSingleByteShiftJISCharacters(
         message: String
@@ -78,7 +83,7 @@ struct KanjiEncoderTests {
         ("\u{3000}", "0000000000000"),  // 0x8140, start of the first range
         ("滌", "1011100111100"),  // 0x9FFC, end of the first range
         ("漾", "1011101000000"),  // 0xE040, start of the second range
-        ("熙", "1111100100100"),  // 0xEAA4, last character of the second range
+        ("熙", "1111100100100"),  // 0xEAA4, last character of JIS X 0208
     ])
     func encodeRangeBoundaries(
         message: String,
