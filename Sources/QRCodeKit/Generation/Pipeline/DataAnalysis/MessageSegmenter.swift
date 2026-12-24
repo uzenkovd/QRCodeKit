@@ -60,12 +60,9 @@ private extension MessageSegmenter {
         for message: String,
         allowsECI: Bool
     ) -> QRSegmentation {
-        let segment =
-            automaticEncodingModes.lazy
-            .compactMap { Self.segment(for: message, in: $0, allowsECI: allowsECI) }
-            .first ?? byteSegment(for: message, allowsECI: allowsECI)
-
-        return QRSegmentation(segments: [segment])
+        automaticEncodingModes.lazy
+            .compactMap { segmentation(for: message, in: $0, allowsECI: allowsECI) }
+            .first ?? byteSegmentation(for: message, allowsECI: allowsECI)
     }
 
     /// Returns the message as one segment in the given mode, or `nil`
@@ -75,22 +72,21 @@ private extension MessageSegmenter {
         in mode: QREncodingMode,
         allowsECI: Bool
     ) -> QRSegmentation? {
-        segment(for: message, in: mode, allowsECI: allowsECI).map {
-            QRSegmentation(segments: [$0])
-        }
-    }
-
-    static func segment(
-        for message: String,
-        in mode: QREncodingMode,
-        allowsECI: Bool
-    ) -> QRSegment? {
         switch mode {
-        case .numeric: NumericEncoder.canEncode(message) ? QRSegment(.numeric(message)) : nil
+        case .numeric:
+            NumericEncoder.canEncode(message)
+                ? QRSegmentation(segments: [.numeric(message)])
+                : nil
         case .alphanumeric:
-            AlphanumericEncoder.canEncode(message) ? QRSegment(.alphanumeric(message)) : nil
-        case .byte: byteSegment(for: message, allowsECI: allowsECI)
-        case .kanji: KanjiEncoder.canEncode(message) ? QRSegment(.kanji(message)) : nil
+            AlphanumericEncoder.canEncode(message)
+                ? QRSegmentation(segments: [.alphanumeric(message)])
+                : nil
+        case .byte:
+            byteSegmentation(for: message, allowsECI: allowsECI)
+        case .kanji:
+            KanjiEncoder.canEncode(message)
+                ? QRSegmentation(segments: [.kanji(message)])
+                : nil
         }
     }
 }
@@ -98,20 +94,23 @@ private extension MessageSegmenter {
 // MARK: - Character Set
 
 private extension MessageSegmenter {
-    /// Returns the message as bytes in the default character set if it can
-    /// represent every character, or otherwise in Shift JIS or UTF-8,
+    /// Returns the message as one byte segment in the default character set
+    /// if it can represent every character, or otherwise in Shift JIS or UTF-8,
     /// declared with an ECI header if `allowsECI` is `true`.
-    static func byteSegment(
+    static func byteSegmentation(
         for message: String,
         allowsECI: Bool
-    ) -> QRSegment {
+    ) -> QRSegmentation {
         if let bytes = QRCharacterSet.default.bytes(for: message) {
-            return QRSegment(.byte(bytes, .default))
+            return QRSegmentation(segments: [.byte(bytes)])
         }
 
         let (bytes, characterSet) = shiftJISOrUTF8Bytes(for: message)
 
-        return QRSegment(.byte(bytes, characterSet), eci: allowsECI ? characterSet : nil)
+        return QRSegmentation(
+            eciHeader: allowsECI ? ECIHeader(characterSet: characterSet) : nil,
+            segments: [.byte(bytes)]
+        )
     }
 
     /// Returns the message in Shift JIS if it takes fewer bytes than in UTF-8,

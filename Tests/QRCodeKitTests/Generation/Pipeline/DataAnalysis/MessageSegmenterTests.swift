@@ -15,10 +15,10 @@ struct MessageSegmenterTests {
 
     @Test(
         arguments: [
-            ("0123456789", QRSegment(.numeric("0123456789"))),
-            ("HELLO WORLD", QRSegment(.alphanumeric("HELLO WORLD"))),
-            ("Café", QRSegment(.byte([0x43, 0x61, 0x66, 0xE9], .latin1))),
-            ("日本語", QRSegment(.kanji("日本語"))),
+            ("0123456789", .numeric("0123456789")),
+            ("HELLO WORLD", .alphanumeric("HELLO WORLD")),
+            ("Café", .byte([0x43, 0x61, 0x66, 0xE9])),
+            ("日本語", .kanji("日本語")),
         ] as [(String, QRSegment)]
     )
     func usesAutomaticEncodingModeWhenNoneIsRequested(
@@ -27,7 +27,7 @@ struct MessageSegmenterTests {
     ) throws {
         let segmentation = try MessageSegmenter.segmentation(for: message, options: QROptions())
 
-        #expect(segmentation.segments == [expectedSegment])
+        #expect(segmentation == QRSegmentation(segments: [expectedSegment]))
     }
 
     @Test
@@ -36,7 +36,7 @@ struct MessageSegmenterTests {
 
         let segmentation = try MessageSegmenter.segmentation(for: "12345", options: options)
 
-        #expect(segmentation.segments == [QRSegment(.byte(Array("12345".utf8), .latin1))])
+        #expect(segmentation == QRSegmentation(segments: [.byte(Array("12345".utf8))]))
     }
 
     @Test
@@ -56,21 +56,24 @@ struct MessageSegmenterTests {
     ) throws {
         let segmentation = try MessageSegmenter.segmentation(for: message, options: QROptions())
 
-        let expectedSegment = QRSegment(.byte(Array(message.utf8), .utf8), eci: .utf8)
+        let expectedSegmentation = QRSegmentation(
+            eciHeader: ECIHeader(characterSet: .utf8),
+            segments: [.byte(Array(message.utf8))]
+        )
 
-        #expect(segmentation.segments == [expectedSegment])
+        #expect(segmentation == expectedSegmentation)
     }
 
     @Test
     func encodesJapaneseTextInShiftJISWhenShorterThanUTF8() throws {
         let segmentation = try MessageSegmenter.segmentation(for: "東京 2026", options: QROptions())
 
-        let expectedSegment = QRSegment(
-            .byte([0x93, 0x8C, 0x8B, 0x9E, 0x20, 0x32, 0x30, 0x32, 0x36], .shiftJIS),
-            eci: .shiftJIS
+        let expectedSegmentation = QRSegmentation(
+            eciHeader: ECIHeader(characterSet: .shiftJIS),
+            segments: [.byte([0x93, 0x8C, 0x8B, 0x9E, 0x20, 0x32, 0x30, 0x32, 0x36])]
         )
 
-        #expect(segmentation.segments == [expectedSegment])
+        #expect(segmentation == expectedSegmentation)
     }
 
     @Test
@@ -80,9 +83,12 @@ struct MessageSegmenterTests {
 
         let segmentation = try MessageSegmenter.segmentation(for: "Добро", options: options)
 
-        let expectedSegment = QRSegment(.byte(Array("Добро".utf8), .utf8), eci: .utf8)
+        let expectedSegmentation = QRSegmentation(
+            eciHeader: ECIHeader(characterSet: .utf8),
+            segments: [.byte(Array("Добро".utf8))]
+        )
 
-        #expect(segmentation.segments == [expectedSegment])
+        #expect(segmentation == expectedSegmentation)
     }
 
     @Test
@@ -91,12 +97,12 @@ struct MessageSegmenterTests {
 
         let segmentation = try MessageSegmenter.segmentation(for: "日本語", options: options)
 
-        let expectedSegment = QRSegment(
-            .byte([0x93, 0xFA, 0x96, 0x7B, 0x8C, 0xEA], .shiftJIS),
-            eci: .shiftJIS
+        let expectedSegmentation = QRSegmentation(
+            eciHeader: ECIHeader(characterSet: .shiftJIS),
+            segments: [.byte([0x93, 0xFA, 0x96, 0x7B, 0x8C, 0xEA])]
         )
 
-        #expect(segmentation.segments == [expectedSegment])
+        #expect(segmentation == expectedSegmentation)
     }
 
     @Test
@@ -105,7 +111,9 @@ struct MessageSegmenterTests {
 
         let segmentation = try MessageSegmenter.segmentation(for: "Привіт", options: options)
 
-        #expect(segmentation.segments == [QRSegment(.byte(Array("Привіт".utf8), .utf8))])
+        let expectedSegmentation = QRSegmentation(segments: [.byte(Array("Привіт".utf8))])
+
+        #expect(segmentation == expectedSegmentation)
     }
 
     // MARK: - Capacity
