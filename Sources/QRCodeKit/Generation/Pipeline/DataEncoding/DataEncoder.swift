@@ -17,7 +17,7 @@ enum DataEncoder {
 
         var buffer = BitBuffer(minimumCapacity: capacity)
 
-        segmentation.append(to: &buffer, version: configuration.version)
+        buffer.append(contentsOf: segmentation.bits(in: configuration.version))
 
         precondition(
             buffer.count <= capacity,

@@ -17,15 +17,15 @@ struct QRSegmentTests {
         arguments: [
             (.numeric("1"), .numeric),
             (.alphanumeric("A"), .alphanumeric),
-            (.byte([0x61], .latin1), .byte),
+            (.byte([0x61]), .byte),
             (.kanji("漢"), .kanji),
-        ] as [(QRSegment.Content, QREncodingMode)]
+        ] as [(QRSegment, QREncodingMode)]
     )
-    func encodingModeMatchesContent(
-        content: QRSegment.Content,
+    func encodingModeMatchesCase(
+        segment: QRSegment,
         expectedMode: QREncodingMode
     ) {
-        #expect(QRSegment(content).encodingMode == expectedMode)
+        #expect(segment.encodingMode == expectedMode)
     }
 
     // MARK: - characterCount
@@ -34,81 +34,50 @@ struct QRSegmentTests {
         arguments: [
             (.numeric("123"), 3),
             (.alphanumeric("AB"), 2),
-            (.byte([0x0D, 0x0A], .latin1), 2),
+            (.byte([0x0D, 0x0A]), 2),
             (.kanji("漢字"), 2),
-        ] as [(QRSegment.Content, Int)]
+        ] as [(QRSegment, Int)]
     )
     func characterCountCountsCharactersOrBytes(
-        content: QRSegment.Content,
+        segment: QRSegment,
         expectedCount: Int
     ) {
-        #expect(QRSegment(content).characterCount == expectedCount)
+        #expect(segment.characterCount == expectedCount)
     }
 
     // MARK: - bitCount(in:)
 
     @Test(arguments: [QRVersion.v1, .v10, .v27])
-    func bitCountMatchesAppendedBitCount(
+    func bitCountMatchesBits(
         version: QRVersion
     ) {
-        let segments = [
-            QRSegment(.numeric("12345")),
-            QRSegment(.alphanumeric("AB")),
-            QRSegment(.byte([0x61], .latin1)),
-            QRSegment(.kanji("漢")),
-            QRSegment(.byte([0x61], .utf8), eci: .utf8),
+        let segments: [QRSegment] = [
+            .numeric("12345"),
+            .alphanumeric("AB"),
+            .byte([0x61]),
+            .kanji("漢"),
         ]
 
         for segment in segments {
-            var buffer = BitBuffer()
-            segment.append(to: &buffer, version: version)
-
-            #expect(segment.bitCount(in: version) == buffer.count)
+            #expect(segment.bitCount(in: version) == segment.bits(in: version).count)
         }
     }
 
-    // MARK: - append(to:version:)
+    // MARK: - bits(in:)
 
     @Test(
         arguments: [
             (.numeric("1"), "0001" + "0000000001" + "0001"),
             (.alphanumeric("A"), "0010" + "000000001" + "001010"),
-            (.byte([0x61], .latin1), "0100" + "00000001" + "01100001"),
+            (.byte([0x61]), "0100" + "00000001" + "01100001"),
             (.kanji("漢"), "1000" + "00000001" + "0011100111111"),
-        ] as [(QRSegment.Content, String)]
+        ] as [(QRSegment, String)]
     )
-    func appendModeIndicatorCharacterCountIndicatorAndData(
-        content: QRSegment.Content,
+    func bitsAreModeIndicatorCharacterCountIndicatorAndData(
+        segment: QRSegment,
         expectedBits: String
     ) {
-        var buffer = BitBuffer()
-        QRSegment(content).append(to: &buffer, version: .v1)
-
-        #expect(buffer.bitString == expectedBits)
-    }
-
-    @Test
-    func appendECIHeaderBeforeModeIndicator() {
-        var buffer = BitBuffer()
-        QRSegment(.byte([0x61], .utf8), eci: .utf8).append(to: &buffer, version: .v1)
-
-        #expect(buffer.bitString == "0111" + "00011010" + "0100" + "00000001" + "01100001")
-    }
-
-    @Test
-    func appendECIHeaderBeforeAnyEncodingMode() {
-        var buffer = BitBuffer()
-        QRSegment(.numeric("1"), eci: .utf8).append(to: &buffer, version: .v1)
-
-        #expect(buffer.bitString == "0111" + "00011010" + "0001" + "0000000001" + "0001")
-    }
-
-    @Test
-    func appendNoECIHeaderForUndeclaredCharacterSet() {
-        var buffer = BitBuffer()
-        QRSegment(.byte([0x61], .utf8)).append(to: &buffer, version: .v1)
-
-        #expect(buffer.bitString == "0100" + "00000001" + "01100001")
+        #expect(segment.bits(in: .v1).bitString == expectedBits)
     }
 
     @Test(
@@ -121,9 +90,8 @@ struct QRSegmentTests {
         version: QRVersion,
         expectedIndicators: String
     ) {
-        var buffer = BitBuffer()
-        QRSegment(.byte([0x61], .latin1)).append(to: &buffer, version: version)
+        let segment = QRSegment.byte([0x61])
 
-        #expect(buffer.bitString.hasPrefix(expectedIndicators))
+        #expect(segment.bits(in: version).bitString.hasPrefix(expectedIndicators))
     }
 }
